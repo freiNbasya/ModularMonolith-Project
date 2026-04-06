@@ -21,9 +21,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Api\Api.csproj" />
-    <ProjectReference Include="..\Modules.Core.Domain\Modules.Core.Domain.csproj" />
-    <ProjectReference Include="..\Modules.Core.Application\Modules.Core.Application.csproj" />
+    <ProjectReference Include="..\src\CoreService\CoreService.csproj" />
+    <ProjectReference Include="..\src\CoreService\Modules.Core.Domain\Modules.Core.Domain.csproj" />
+    <ProjectReference Include="..\src\CoreService\Modules.Core.Application\Modules.Core.Application.csproj" />
   </ItemGroup>
 
 </Project>

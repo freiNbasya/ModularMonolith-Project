@@ -1,30 +1,71 @@
 services:
-  db:
-    container_name: practice4-postgres
+  core-db:
+    container_name: practice4-core-db
     image: postgres:16
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: practice4_core
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  api:
-    container_name: practice4-api
-    image: practice4-dotnet:latest
+  users-db:
+    container_name: practice4-users-db
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: practice4_users
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  users-service:
+    container_name: practice4-users-service
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: src/UsersService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__UsersDb: "Host=users-db;Port=5432;Database=practice4_users;Username=postgres;Password=postgres"
+    depends_on:
+      users-db:
+        condition: service_healthy
+
+  core-service:
+    container_name: practice4-core-service
+    build:
+      context: .
+      dockerfile: src/CoreService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__CoreDb: "Host=core-db;Port=5432;Database=practice4_core;Username=postgres;Password=postgres"
+      UsersService__BaseUrl: "http://users-service:8080"
+    depends_on:
+      core-db:
+        condition: service_healthy
+      users-service:
+        condition: service_started
+
+  gateway:
+    container_name: practice4-gateway
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
     ports:
       - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__CoreDb: "Host=db;Port=5432;Database=practice4_core;Username=postgres;Password=postgres"
+      ASPNETCORE_URLS: http://+:8080
+      ReverseProxy__Clusters__core-cluster__Destinations__core__Address: "http://core-service:8080/"
+      ReverseProxy__Clusters__users-cluster__Destinations__users__Address: "http://users-service:8080/"
     depends_on:
-      db:
-        condition: service_healthy
+      - core-service
+      - users-service

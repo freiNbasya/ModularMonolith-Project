@@ -1,13 +1,16 @@
 using System.Text.Json;
+using CoreService;
 using CoreService.Contracts;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Modules.Core.Application.CoreItems;
 using Modules.Core.Application.CoreItems.Commands;
+using Modules.Core.Application.Integration;
 using Modules.Core.Application.Users;
 using Modules.Core.Domain;
 using Modules.Core.Domain.CoreItems;
 using Modules.Core.Infrastructure;
+using Modules.Core.Infrastructure.Messaging;
 using Modules.Core.Infrastructure.Persistence;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -32,6 +35,19 @@ var connectionString = builder.Configuration.GetConnectionString("CoreDb")
 
 builder.Services.AddCoreInfrastructure(connectionString);
 builder.Services.AddUsersServiceClient(builder.Configuration);
+
+var useMessaging = !builder.Environment.IsEnvironment("Testing");
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddCoreMessagePublishing(builder.Configuration, useMessaging);
+if (useMessaging)
+{
+    builder.Services.AddScoped<ICorrelationIdAccessor, HttpCorrelationIdAccessor>();
+}
+else
+{
+    builder.Services.AddSingleton<ICorrelationIdAccessor, TestingCorrelationIdAccessor>();
+}
+
 builder.Services.AddScoped<CoreItemService>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>

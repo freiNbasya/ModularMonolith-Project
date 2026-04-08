@@ -1,9 +1,11 @@
 <Solution>
+  <Project Path="src/Shared/Shared.Contracts/Shared.Contracts.csproj" />
   <Project Path="src/CoreService/CoreService.csproj" />
   <Project Path="src/CoreService/Modules.Core.Application/Modules.Core.Application.csproj" />
   <Project Path="src/CoreService/Modules.Core.Domain/Modules.Core.Domain.csproj" />
   <Project Path="src/CoreService/Modules.Core.Infrastructure/Modules.Core.Infrastructure.csproj" />
   <Project Path="src/Gateway/Gateway.csproj" />
   <Project Path="src/UsersService/UsersService.csproj" />
+  <Project Path="src/NotificationService/NotificationService.csproj" />
   <Project Path="Modules.Core.Tests/Modules.Core.Tests.csproj" />
 </Solution>

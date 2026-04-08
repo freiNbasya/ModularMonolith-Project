@@ -1,4 +1,16 @@
 services:
+  rabbitmq:
+    container_name: practice4-rabbitmq
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 8s
+      retries: 8
+
   core-db:
     container_name: practice4-core-db
     image: postgres:16
@@ -19,6 +31,19 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: practice4_users
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-db:
+    container_name: practice4-notification-db
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: practice4_notifications
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -48,11 +73,34 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__CoreDb: "Host=core-db;Port=5432;Database=practice4_core;Username=postgres;Password=postgres"
       UsersService__BaseUrl: "http://users-service:8080"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
     depends_on:
       core-db:
         condition: service_healthy
       users-service:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    container_name: practice4-notification-service
+    build:
+      context: .
+      dockerfile: src/NotificationService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__NotificationsDb: "Host=notification-db;Port=5432;Database=practice4_notifications;Username=postgres;Password=postgres"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   gateway:
     container_name: practice4-gateway
@@ -69,3 +117,4 @@ services:
     depends_on:
       - core-service
       - users-service
+      - notification-service

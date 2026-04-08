@@ -1,7 +1,9 @@
 using Modules.Core.Application.CoreItems.Commands;
+using Modules.Core.Application.Integration;
 using Modules.Core.Application.Users;
 using Modules.Core.Domain;
 using Modules.Core.Domain.CoreItems;
+using Practice4.Shared.Contracts;
 
 namespace Modules.Core.Application.CoreItems;
 
@@ -9,11 +11,19 @@ public sealed class CoreItemService
 {
     private readonly ICoreItemRepository _repository;
     private readonly IUsersServiceClient _usersServiceClient;
+    private readonly ICoreItemCreatedEventPublisher _eventPublisher;
+    private readonly ICorrelationIdAccessor _correlationIdAccessor;
 
-    public CoreItemService(ICoreItemRepository repository, IUsersServiceClient usersServiceClient)
+    public CoreItemService(
+        ICoreItemRepository repository,
+        IUsersServiceClient usersServiceClient,
+        ICoreItemCreatedEventPublisher eventPublisher,
+        ICorrelationIdAccessor correlationIdAccessor)
     {
         _repository = repository;
         _usersServiceClient = usersServiceClient;
+        _eventPublisher = eventPublisher;
+        _correlationIdAccessor = correlationIdAccessor;
     }
 
     public async Task<CoreItemDto> CreateAsync(CreateCoreItemCommand command, CancellationToken cancellationToken = default)
@@ -27,6 +37,19 @@ public sealed class CoreItemService
 
         var item = new CoreItem(CoreItemId.New(), command.Title, command.Price, command.OwnerUserId);
         await _repository.AddAsync(item, cancellationToken);
+
+        await _eventPublisher.PublishAsync(
+            new CoreItemCreatedEvent
+            {
+                EventId = Guid.NewGuid(),
+                OccurredAt = DateTime.UtcNow,
+                CorrelationId = _correlationIdAccessor.GetOrCreateCorrelationId(),
+                CoreItemId = item.Id.Value,
+                OwnerUserId = item.OwnerUserId,
+                Summary = $"Core item '{item.Title}' created."
+            },
+            cancellationToken);
+
         return Map(item);
     }
 

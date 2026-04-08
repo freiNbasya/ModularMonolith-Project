@@ -169,3 +169,50 @@ curl -s -X PATCH http://localhost:8080/core/core-items/ITEM_ID_HERE \
 
 If Users is unreachable, Core maps that to `UsersServiceUnavailableException` and responds with: **HTTP 503 Service Unavailable**
 
+# Practice 6
+
+### Asynchronous messaging 
+
+- **AMQP**: `localhost:5672`
+- **Management UI**: `http://localhost:15672` (login **`guest`** / **`guest`**)
+
+Core publishes `core-item.created` after a successful Core Item creation. Notification Service consumes the event and stores it in `practice4_notifications` in table `notifications`
+
+#### How to verify messages
+
+- **RabbitMQ UI**:
+  - Open queue `notification-service-core-item-created` and check: message rates increase when you create core items
+- Each processed event becomes a row in `notifications` with `event_id` and JSON payload
+- Call `POST /core/core-items`, you should see a new row in `notifications`
+
+#### Event payload example
+
+Event name: `core-item.created`  
+Contract: `Practice4.Shared.Contracts.CoreItemCreatedEvent`
+
+Example JSON:
+
+```json
+{
+  "eventId": "8f5d4f56-5f41-4c27-8a6a-7b41b6b3c7b7",
+  "occurredAt": "2026-04-06T13:45:12.123Z",
+  "correlationId": "3f3a1f5d-6b1b-4d7d-a4c8-7d2d4b2c3b4a",
+  "coreItemId": "0d5d2db8-5f1b-4e7b-a6d6-9c7c2aa4f8c1",
+  "ownerUserId": "4e0f7e8a-2f2b-4af3-8f39-1c2b3a4d5e6f",
+  "summary": "Core item 'Borsch' created."
+}
+```
+
+#### Troubleshooting tips
+
+- **Cannot login to UI**: if you did not set `RABBITMQ_DEFAULT_USER/PASS`, the default is `guest/guest`.
+- **No Consumers** on Overview:
+  - check `docker compose logs notification-service`
+  - verify `RabbitMQ__Host=rabbitmq` env var is set 
+- **Queue backlog grows**: consumer may be failing on DB writes, check `notification-service` logs and `notification-db` health
+- **No rows in `notifications`**:
+  - verify you are creating Core Items successfully
+  - check `core-service` logs for publish/connect errors
+  - ensure RabbitMQ is healthy before services start
+
+

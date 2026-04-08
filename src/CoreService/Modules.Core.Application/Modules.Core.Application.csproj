@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="../../Shared/Shared.Contracts/Shared.Contracts.csproj" />
     <ProjectReference Include="..\Modules.Core.Domain\Modules.Core.Domain.csproj" />
   </ItemGroup>
 

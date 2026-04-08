@@ -3,16 +3,20 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY src/CoreService/CoreService.csproj src/CoreService/
-COPY src/CoreService/Modules.Core.Domain/Modules.Core.Domain.csproj src/CoreService/Modules.Core.Domain/
-COPY src/CoreService/Modules.Core.Application/Modules.Core.Application.csproj src/CoreService/Modules.Core.Application/
-COPY src/CoreService/Modules.Core.Infrastructure/Modules.Core.Infrastructure.csproj src/CoreService/Modules.Core.Infrastructure/
+# Layout mirrors repo: /src/Shared and /src/CoreService (no extra "src" segment under WORKDIR)
+COPY src/Shared/Shared.Contracts/Shared.Contracts.csproj Shared/Shared.Contracts/
+COPY src/CoreService/CoreService.csproj CoreService/
+COPY src/CoreService/Modules.Core.Domain/Modules.Core.Domain.csproj CoreService/Modules.Core.Domain/
+COPY src/CoreService/Modules.Core.Application/Modules.Core.Application.csproj CoreService/Modules.Core.Application/
+COPY src/CoreService/Modules.Core.Infrastructure/Modules.Core.Infrastructure.csproj CoreService/Modules.Core.Infrastructure/
 
-RUN dotnet restore src/CoreService/CoreService.csproj
+RUN dotnet restore CoreService/CoreService.csproj
 
-COPY src/CoreService/ src/CoreService/
+# Full contract sources (restore layer only had the .csproj; without this, Shared.Contracts builds empty)
+COPY src/Shared/Shared.Contracts/ Shared/Shared.Contracts/
+COPY src/CoreService/ CoreService/
 
-RUN dotnet publish src/CoreService/CoreService.csproj -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish CoreService/CoreService.csproj -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 RUN apt-get update \
